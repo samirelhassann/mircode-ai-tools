@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/samirelhassann/mircode-ai-tools/compare/@mir-code/ai-tools@1.1.0...@mir-code/ai-tools@1.1.1) (2026-12-22)
+
+### Bug Fixes
+
+* **specs-platform:** remove tools allowlist from agent launcher templates ([01026a6](https://github.com/samirelhassann/mircode-ai-tools/commit/01026a6037ac67eb01b5126c7d0b2aff29495450))
+
 ## [1.1.0](https://github.com/samirelhassann/mircode-ai-tools/compare/@mir-code/ai-tools@1.0.0...@mir-code/ai-tools@1.1.0) (2026-09-25)
 
 ### Features
