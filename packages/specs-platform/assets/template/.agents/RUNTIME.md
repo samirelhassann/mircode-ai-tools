@@ -58,7 +58,7 @@ No Cursor, onde não há tool `Skill`, "carregar a skill X" significa **ler
 
 ## Frontmatter dos agentes (Cursor)
 
-Campos extras (`tools`, `skills`) são para Claude Code; Cursor ignora sem quebrar. `model: inherit` faz o subagente usar o mesmo modelo do pai.
+Campos extras (`skills`, `disallowedTools`) são para Claude Code; Cursor ignora sem quebrar. `model: inherit` faz o subagente usar o mesmo modelo do pai.
 
 Os arquivos de `.agents/agents/` são **launchers de 15 linhas**: todo o comportamento mora na skill
 de mesmo nome. Para mudar o que um agente faz, edite `.agents/skills/<nome>/`.

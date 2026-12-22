@@ -1,4 +1,4 @@
-import { lstat, mkdir, mkdtemp, readFile, readlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { exists } from '@mir-code/toolkit-core'
@@ -55,6 +55,24 @@ describe('runInstall', () => {
     )
     expect(await exists(at('.agents', 'skills', 'minha-skill'))).toBe(true)
     expect(await readFile(at('.specs', 'specs', 'meta.json'), 'utf8')).toContain('"pages":[]')
+  })
+
+  // `tools:` é uma lista fechada: com `claude --agent <nome>` ela remove todos os MCPs da sessão.
+  it('a atualização remove a allowlist `tools:` dos agents, que bloqueava os MCPs', async () => {
+    await runInstall({ projectRoot: root })
+    const agents = await readdir(at('.agents', 'agents'))
+    expect(agents).toContain('feature-runner.md')
+    for (const agent of agents) {
+      await writeFile(at('.agents', 'agents', agent), '---\nname: x\ntools: Read, Bash\n---\n')
+    }
+
+    await runInstall({ projectRoot: root })
+
+    for (const agent of agents) {
+      const frontmatter = (await readFile(at('.agents', 'agents', agent), 'utf8')).split('---')[1]
+      expect(frontmatter, agent).toContain('name:')
+      expect(frontmatter, agent).not.toMatch(/^tools:/m)
+    }
   })
 
   it('detecta e remove o .specs/app/ legado só com cleanLegacy', async () => {

@@ -2,7 +2,6 @@
 name: refinement
 description: Use proativamente quando o usuário pedir para "refinar", "detalhar", "especificar", "quebrar" ou "planejar" uma atividade, feature ou tarefa. Recebe uma descrição livre, se contextualiza com as features existentes em `.specs/specs/`, analisa o estado atual do código e produz uma task (ou feature completa) documentada — pronta para ser executada pelo `feature-runner`.
 model: inherit
-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Agent, Skill
 skills:
   - refinement
 ---

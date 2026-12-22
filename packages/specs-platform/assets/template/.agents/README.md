@@ -49,7 +49,7 @@ Ajuste também `CODE_EXTENSIONS` em `scripts/validate-spec.mjs`, se a stack usar
 
 ## O conteúdo vive nas skills; o agente é só um launcher
 
-Cada arquivo de `agents/` tem 15 linhas: frontmatter (`name`, `description`, `tools`) e uma frase
+Cada arquivo de `agents/` tem 15 linhas: frontmatter (`name`, `description`, `skills`) e uma frase
 mandando carregar a skill de mesmo nome. **Nenhuma regra é duplicada ali.**
 
 Isso entrega três coisas ao mesmo tempo:
@@ -62,7 +62,11 @@ Isso entrega três coisas ao mesmo tempo:
   (Cursor) roda o mesmo processo sem subagente.
 
 **Para mudar comportamento, edite a skill.** O arquivo do agente só muda se o `description` (que
-governa a delegação proativa) ou a lista de `tools` mudar.
+governa a delegação proativa) mudar.
+
+**Não declare `tools:` no frontmatter.** É uma lista fechada: com `claude --agent <nome>` ela vale para a
+sessão inteira e remove todos os MCPs (Chrome, Playwright, Pencil...) e o `ToolSearch`. Para restringir
+algo, use `disallowedTools`.
 
 ## As skills
 

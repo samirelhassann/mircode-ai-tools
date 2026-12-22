@@ -2,7 +2,6 @@
 name: feature-runner
 description: Use proativamente quando o usuário pedir para "executar", "implementar", "rodar" ou "tocar" uma feature ou tarefa do diretório `.specs/specs/`. Recebe o nome da feature ou da task, lê a documentação local, trabalha direto na `master`, implementa as mudanças e PARA antes de commitar para code review humano. Entre tasks reentra em "Prosseguir"; commita e dá push apenas no "Complete" final; "Ajustar: ..." itera sem commitar.
 model: inherit
-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Agent, Skill
 skills:
   - feature-runner
 ---

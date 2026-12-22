@@ -2,7 +2,6 @@
 name: discovery-agent
 description: Use proativamente quando o usuário pedir para "analisar", "pesquisar", "explorar", "avaliar alternativas", "levantar opções", "fazer um spike", "escrever uma RFC" ou "registrar uma ADR". Recebe uma descrição livre de um problema em aberto e produz um documento estruturado em `.specs/discoveries/<slug>.md` — sem alterar código de produção.
 model: inherit
-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Agent, Skill
 skills:
   - discovery-agent
 ---
