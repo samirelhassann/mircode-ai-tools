@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/samirelhassann/mircode-ai-tools/compare/@mir-code/ai-tools@1.1.1...@mir-code/ai-tools@1.2.0) (2026-12-22)
+
+### Features
+
+* **specs-platform:** add codex cli support for agent jobs ([0b1d728](https://github.com/samirelhassann/mircode-ai-tools/commit/0b1d72857a515fbbc2e1c131ee555c7bf64568bd))
+
 ## [1.1.1](https://github.com/samirelhassann/mircode-ai-tools/compare/@mir-code/ai-tools@1.1.0...@mir-code/ai-tools@1.1.1) (2026-12-22)
 
 ### Bug Fixes
