@@ -11,7 +11,7 @@ import { loadJobHistory, saveJobHistory, type StorableJob } from './job-store.js
  * com `]0;` e `]8;id=…https://…` colados no texto e vaza isso para a UI.
  */
 const OSC_REGEX = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|$)/g
-const CSI_REGEX = /\x1b\[[0-9;?]*[ -\/]*[@-~]/g
+const CSI_REGEX = /\x1b\[[0-?]*[ -\/]*[@-~]/g
 /** `ESC` seguido de um único byte final: `ESC ( B`, `ESC =`, `ESC >`, `ESC M`… */
 const SIMPLE_ESC_REGEX = /\x1b[()#][0-9A-Za-z]|\x1b[0-9A-Za-z=><]/g
 /** Controles que sobram depois disso (BEL, backspace, VT, SO/SI…), menos \t \n \r. */

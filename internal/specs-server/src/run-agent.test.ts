@@ -1,8 +1,13 @@
+import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { applyDefaults } from './config-defaults.js'
 import {
   buildCommand,
   buildDesignInlineCommand,
+  buildNamedAgentInlineCommand,
+  fillShellPrompt,
   injectEffort,
+  parseModelsOutput,
   stripAgentFlag,
   withEffortParam,
 } from './run-agent.js'
@@ -122,5 +127,95 @@ describe('buildDesignInlineCommand', () => {
     )
     expect(inline?.file).toBe('claude')
     expect(inline?.args).toEqual(['--model', 'opus', '/design trocar os KPIs'])
+  })
+})
+
+describe('Codex', () => {
+  const defaults = applyDefaults({})
+
+  it('entra nos defaults mesmo em configs antigas, só com claude/cursor', () => {
+    const old = applyDefaults({
+      agent: { commands: { claude: 'claude "{prompt}"', cursor: 'cursor-agent "{prompt}"' } },
+    } as unknown as Partial<SpecsConfig>)
+    expect(old.agent.commands.codex).toContain('$feature-runner {prompt}')
+    expect(old.agent.modelsCommand.codex).toBe('codex debug models')
+  })
+
+  it('monta argv com modelo, esforço via config e a skill do agent pedido', () => {
+    const inline = buildNamedAgentInlineCommand(
+      'refinement',
+      'detalhar o login',
+      defaults,
+      '/tmp/proj',
+      'x',
+      'codex',
+      'gpt-6.2-sol',
+      'high',
+    )
+    expect(inline?.file).toBe('codex')
+    expect(inline?.args).toEqual([
+      '--no-alt-screen',
+      '--model',
+      'gpt-6.2-sol',
+      '-c',
+      'model_reasoning_effort=high',
+      '$refinement detalhar o login',
+    ])
+  })
+
+  it('usa a sintaxe do Codex quando ele é a CLI padrão e o job não informa outra', () => {
+    const codexDefault = applyDefaults({ agent: { cli: 'codex' } } as Partial<SpecsConfig>)
+    const command = buildCommand(codexDefault, undefined, undefined, 'low', identity)
+    expect(command).toContain('-c model_reasoning_effort=low')
+    expect(command).not.toContain('--effort')
+  })
+
+  it('jobs de design rodam sem citar a skill do feature-runner', () => {
+    const inline = buildDesignInlineCommand('Altere o .pen', defaults, '/tmp', 'x', 'codex')
+    expect(inline?.args).toEqual(['--no-alt-screen', 'Altere o .pen'])
+  })
+
+  it('lê o catálogo JSON e esconde o que o Codex não lista', () => {
+    const output = JSON.stringify({
+      models: [
+        {
+          slug: 'gpt-6.2-sol',
+          display_name: 'GPT-6.2-Sol',
+          visibility: 'list',
+          context_window: 500000,
+        },
+        { slug: 'codex-auto-review', display_name: 'Auto Review', visibility: 'hide' },
+      ],
+    })
+    expect(parseModelsOutput(output)).toEqual([
+      { id: 'gpt-6.2-sol', label: 'GPT-6.2-Sol', context: '500K' },
+    ])
+  })
+})
+
+describe('prompt com caracteres especiais', () => {
+  const prompt = `R$ 10, $(echo invadido) \`id\` "aspas" 'simples' $& $HOME`
+
+  it.each(['claude', 'cursor', 'codex'])('chega intacto pelo shell no %s', (cli) => {
+    const template = applyDefaults({}).agent.commands[cli] ?? ''
+    const command = fillShellPrompt(
+      buildCommand(applyDefaults({}), cli, undefined, undefined, identity),
+      prompt,
+    )
+    const args = execFileSync('sh', ['-c', `printf '%s\\n' ${command}`], { encoding: 'utf8' })
+    const prefix = template.match(/"([^"]*)\{prompt\}"/)?.[1] ?? ''
+    expect(args.trimEnd().split('\n').at(-1)).toBe(`${prefix}${prompt}`)
+  })
+
+  it('chega intacto no modo inline', () => {
+    const inline = buildNamedAgentInlineCommand(
+      'refinement',
+      prompt,
+      applyDefaults({}),
+      '/tmp',
+      'x',
+      'codex',
+    )
+    expect(inline?.args.at(-1)).toBe(`$refinement ${prompt}`)
   })
 })

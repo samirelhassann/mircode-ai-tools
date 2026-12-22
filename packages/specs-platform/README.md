@@ -1,6 +1,6 @@
 # @mir-code/specs-platform
 
-Plataforma agnóstica de documentação de specs — lê `.specs/specs/` de qualquer projeto (Node, Java, Python, Go, etc.), renderiza em dark mode com drag-and-drop, status por modal e disparo de agents (Claude Code / Cursor) por um clique.
+Plataforma agnóstica de documentação de specs — lê `.specs/specs/` de qualquer projeto (Node, Java, Python, Go, etc.), renderiza em dark mode com drag-and-drop, status por modal e disparo de agents (Claude Code / Cursor / Codex) por um clique.
 
 Faz parte do monorepo [`mircode-ai-tools`](../../README.md). Pode ser usado sozinho (comando `specs`) ou pelo CLI guarda-chuva [`@mir-code/ai-tools`](../ai-tools/README.md) (comando `mircode-ai specs-platform ...` ou menu interativo `mircode-ai`).
 
@@ -28,7 +28,7 @@ specs start       # sobe UI + API em background (:4321) e abre o browser
 O `specs install` grava no seu projeto:
 
 - `.agents/` — **fonte única** de agentes e skills: 5 launchers (`feature-runner`, `refinement`, `refinement-runner`, `discovery-agent`, `drawing-agent`), 14 skills, 2 scripts de gate e o **`project.md`** — o formulário onde você declara a stack, os comandos de teste e as ferramentas do seu projeto. As skills são agnósticas: **só o `project.md` precisa ser preenchido**.
-- `.claude/{agents,skills}` e `.cursor/{agents,skills}` — symlinks para `.agents/`, para Claude Code e Cursor lerem os mesmos arquivos. Se já existirem como diretórios reais, são movidos para `.bak-<timestamp>` antes.
+- `.claude/{agents,skills}` e `.cursor/{agents,skills}` — symlinks para `.agents/`, para Claude Code e Cursor lerem os mesmos arquivos. O Codex lê `.agents/skills` direto, sem symlink. Se já existirem como diretórios reais, são movidos para `.bak-<timestamp>` antes.
 - `.specs/config.json` — config da plataforma (porta, agente, terminal, `featuresDir`, `discoveriesDir`, `drawingsDir`).
 - `.specs/specs/meta.json` + `_templates/` + a feature `exemplo/` — scaffold de docs (só se não existir ainda).
 - `.specs/discoveries/meta.json` e `.specs/drawings/meta.json` — scaffolds de discoveries (RFCs, spikes, ADRs) e desenhos (Mermaid).
@@ -137,9 +137,9 @@ Toda execução disparada pela UI ("Rodar Tarefa", "Nova spec", "Nova discovery"
 
 **As execuções sobrevivem ao restart.** O registro de cada job (label, tipo, tempos, status e o fim do buffer) é gravado em `.specs/.jobs.json`; ao subir, o servidor repõe a lista. Os processos não voltam — eram filhos do servidor anterior — então quem estava vivo reaparece como `Cancelado · sessão anterior`, legível mas sem input. O arquivo é estado local da máquina e entra no `.gitignore` pelo `specs install`.
 
-- **Modal "Rodar Tarefa"** tem quatro seções: **Escopo** (feature / task / feature sem pausar), **Ferramenta** (**Claude Code** ou **Cursor**), **Modelo** e **Esforço**. As escolhas são persistidas em `localStorage`. A execução é sempre **inline** (terminal dentro da UI) — não há mais seletor "Onde rodar". O default de CLI fica em `agent.cli` (default `claude`) no `.specs/config.json`.
-- **CLI selecionável (Claude Code / Cursor)** — todos os disparos (Rodar Tarefa, Nova spec, Nova discovery, Editar via IA) mostram o seletor **Ferramenta** quando há mais de uma CLI em `agent.commands`. O Cursor (`cursor-agent`) lê `.claude/agents/` por compatibilidade, então `feature-runner`/`refinement`/`discovery-agent` rodam nas duas CLIs sem duplicar arquivos.
-- **Modelo selecionável (listagem automática)** — o seletor **Modelo** é populado por `GET /api/agent-models?cli=<cli>`. Para o Cursor, a lista é **dinâmica** via `cursor-agent --list-models`; para o Claude Code (que não expõe listagem por CLI), usa-se a lista estática de aliases em `agent.models`. O modelo escolhido vira `--model <id>` via placeholder `{model}` no comando. A escolha é lembrada por CLI no `localStorage`.
+- **Modal "Rodar Tarefa"** tem quatro seções: **Escopo** (feature / task / feature sem pausar), **Ferramenta** (**Claude Code**, **Cursor** ou **Codex**), **Modelo** e **Esforço**. As escolhas são persistidas em `localStorage`. A execução é sempre **inline** (terminal dentro da UI) — não há mais seletor "Onde rodar". O default de CLI fica em `agent.cli` (default `claude`) no `.specs/config.json`.
+- **CLI selecionável (Claude Code / Cursor / Codex)** — todos os disparos (Rodar Tarefa, Nova spec, Nova discovery, Editar via IA) mostram o seletor **Ferramenta** quando há mais de uma CLI em `agent.commands`. O Cursor (`cursor-agent`) lê `.claude/agents/` por compatibilidade, então `feature-runner`/`refinement`/`discovery-agent` rodam nas duas CLIs sem duplicar arquivos. O Codex não usa os launchers: o comando cita a skill de mesmo nome (`$feature-runner`), que ele descobre em `.agents/skills`. Os MCPs são os de `~/.codex/config.toml`. Projetos antigos ganham a opção sem editar a config. O Claude Design só é editável pelo Claude Code, então ali o Codex não aparece.
+- **Modelo selecionável (listagem automática)** — o seletor **Modelo** é populado por `GET /api/agent-models?cli=<cli>`. Para o Cursor, a lista é **dinâmica** via `cursor-agent --list-models`; para o Codex, via `codex debug models` (só os que ele mesmo exibe); para o Claude Code (que não expõe listagem por CLI), usa-se a lista estática de aliases em `agent.models`. O modelo escolhido vira `--model <id>` via placeholder `{model}` no comando. A escolha é lembrada por CLI no `localStorage`.
 - **Dialog do terminal** abre ao criar um job inline — xterm completo com input, botão **Minimizar** (mantém rodando em background) e **Parar** (SIGINT → SIGTERM → SIGKILL).
 - **Sidebar de Execuções** — painel lateral próprio (288px) na borda **direita** da tela, colapsável de forma independente (vira um rail de 44px com ícone, contador e rótulo vertical; estado lembrado em `localStorage`). Lista os jobs **ordenados por data de execução, mais recente primeiro** — com data relativa ("agora", "há 12 min", "hoje 14:03", "ontem 23:40", "04/07 08:00"), tipo, status e duração. Clicar reabre o terminal; o botão de ação no hover para (execução ativa) ou remove do histórico (execução finalizada). O contador no header mostra `ativas/total`.
 - **Uso do plano** no rodapé da sidebar de Execuções: barra preenchida da janela de **sessão (5h)** e da **semanal (7d)**, com percentual usado, quanto resta e quanto falta para resetar. A fonte é local — o histórico que o app desktop do Claude grava em `~/Library/Application Support/Claude/plan-usage-history.json` a cada ~15–25 min enquanto está aberto, com o `~/.claude/rate-limits-cache.json` do CLI como fallback quando for mais recente. O horário do reset **não** está nesses arquivos, então é deduzido das quedas de percentual do histórico (marcado com `~`): a janela de 5h ancora na hora cheia dentro do intervalo da última queda; a semanal, que tem fase fixa, é achada testando cada hora do período e pesando cada queda pela estreiteza do seu intervalo. O carimbo "há N min" ao lado do título mostra a idade da medida. Passando de **45 min** (bem acima do intervalo normal de gravação, ~15–25 min), o bloco inteiro esmaece, ganha um ícone de alerta e troca o rodapé por "medida congelada" — um número velho aqui é pior que número nenhum, porque a janela de sessão pode ter virado sem a gente ver. E quando a janela de 5h está zerada com dado fresco, o rodapé diz "janela parada · começa na próxima mensagem", que é o estado real: ela só volta a correr quando você manda a próxima mensagem. Sem nenhuma das duas fontes, o bloco simplesmente não aparece.
@@ -154,9 +154,10 @@ Campos novos no `.specs/config.json` (todos com defaults retrocompatíveis):
     "cli": "claude",
     "commands": {
       "claude": "claude {model} {effort} --agent feature-runner \"{prompt}\"",
-      "cursor": "cursor-agent {model} \"Use the feature-runner subagent. {prompt}\""
+      "cursor": "cursor-agent {model} \"Use the feature-runner subagent. {prompt}\"",
+      "codex": "codex --no-alt-screen {model} {effort} \"$feature-runner {prompt}\""
     },
-    "modelsCommand": { "cursor": "cursor-agent --list-models" },
+    "modelsCommand": { "cursor": "cursor-agent --list-models", "codex": "codex debug models" },
     "models": { "claude": ["opus", "sonnet", "haiku", "fable"] },
     "defaultExecutionMode": "inline",
     "sound": true,
@@ -172,7 +173,7 @@ Endpoints adicionados (todos em `http://localhost:4321`):
 |---|---|---|
 | `POST` | `/api/jobs` | Cria job (inline ou external). Body: `{ kind, mode, cli?, model?, effort?, ...payload }`. |
 | `GET` | `/api/jobs` | Lista jobs ativos/finalizados. |
-| `GET` | `/api/agent-models?cli=<cli>` | Lista modelos da CLI (`{ models: {id,label}[], source }`). |
+| `GET` | `/api/agent-models?cli=<cli>` | Lista modelos da CLI (`{ models: {id,label,context?}[], source }`). |
 | `GET` | `/api/jobs/:id` | Snapshot + buffer completo. |
 | `GET` | `/api/jobs/:id/stream` | SSE — chunks + mudanças de status. |
 | `POST` | `/api/jobs/:id/input` | Escreve no PTY (keystrokes). |
@@ -215,7 +216,8 @@ system, ordenados sempre do mais leve ao mais capaz:
   referência de peso relativo — o consumo real sai do plano do Cursor.
 - **Esforço** — `low` · `medium` · `high` · `xhigh` · `max`, com uma linha explicando o que cada
   nível troca. No Claude Code vira `--effort <nível>`; no cursor-agent, parâmetro do próprio
-  modelo (`modelo[effort=…]`), então lá ele exige um modelo escolhido. Quando o id do modelo já
+  modelo (`modelo[effort=…]`), então lá ele exige um modelo escolhido; no Codex,
+  `-c model_reasoning_effort=<nível>`. Quando o id do modelo já
   fixa o nível (`…-max`, `…-thinking-high`), o seletor de esforço desabilita e diz qual nível está
   em vigor, em vez de deixar você passar um valor conflitante.
 

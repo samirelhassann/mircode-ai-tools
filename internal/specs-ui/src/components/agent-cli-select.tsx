@@ -12,8 +12,10 @@ type Props = {
   className?: string
 }
 
+const CLI_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3' }
+
 /**
- * Seletor da CLI de agente (Claude Code / Cursor / ...). As opções vêm das
+ * Seletor da CLI de agente (Claude Code / Cursor / Codex / ...). As opções vêm das
  * chaves de `agent.commands` no `.specs/config.json`. Não renderiza nada quando
  * há uma única CLI disponível.
  */
@@ -30,7 +32,7 @@ export function AgentCliSelect({ clis, value, onChange, hideLabel, className }: 
       <RadioGroup.Root
         value={value}
         onValueChange={(v) => onChange(v as AgentCli)}
-        className={cn('grid gap-2', clis.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}
+        className={cn('grid gap-2', CLI_COLUMNS[clis.length] ?? 'grid-cols-1')}
       >
         {clis.map((cli) => (
           <RadioGroup.Item

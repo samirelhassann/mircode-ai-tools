@@ -15,10 +15,17 @@ export const DEFAULT_REVIEW_OPEN_COMMAND = 'cursor --goto {path}:{line}'
 export const DEFAULT_CLAUDE_COMMAND = 'claude {model} {effort} --agent feature-runner "{prompt}"'
 export const DEFAULT_CURSOR_COMMAND =
   'cursor-agent {model} "Use the feature-runner subagent. {prompt}"'
+/**
+ * O Codex lê `.agents/skills` direto e aciona uma skill citada como `$nome`.
+ * `--no-alt-screen` mantém o scrollback no terminal embutido da UI.
+ */
+export const DEFAULT_CODEX_COMMAND =
+  'codex --no-alt-screen {model} {effort} "$feature-runner {prompt}"'
 
 /** Comando para listar modelos dinamicamente, por CLI. */
 export const DEFAULT_MODELS_COMMAND: Record<string, string> = {
   cursor: 'cursor-agent --list-models',
+  codex: 'codex debug models',
 }
 
 /**
@@ -66,11 +73,12 @@ export function applyDefaults(partial: Partial<SpecsConfig>): SpecsConfig {
 
   // `commands` define um template por CLI. Para retrocompat, se o usuário só tem
   // o legado `agent.command`, ele vira o template do `claude`. Os defaults de
-  // claude/cursor sempre existem (a menos que o usuário sobrescreva).
+  // claude/cursor/codex sempre existem (a menos que o usuário sobrescreva).
   const userCommands = agent.commands ?? {}
   const commands: Record<string, string> = {
     claude: userCommands.claude ?? agent.command ?? DEFAULT_CLAUDE_COMMAND,
     cursor: userCommands.cursor ?? DEFAULT_CURSOR_COMMAND,
+    codex: userCommands.codex ?? DEFAULT_CODEX_COMMAND,
     ...userCommands,
   }
   const cli = agent.cli && commands[agent.cli] ? agent.cli : 'claude'

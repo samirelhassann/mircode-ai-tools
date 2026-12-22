@@ -47,7 +47,7 @@ Com o `@mir-code/ai-tools`, os mesmos comandos ficam em `mircode-ai specs-platfo
 │   ├── skills/                  # 14 skills (processo + conhecimento)
 │   └── scripts/                 # validate-spec.mjs, check-commit.mjs
 ├── .claude/{agents,skills}      # symlinks → .agents/
-├── .cursor/{agents,skills}      # symlinks → .agents/
+├── .cursor/{agents,skills}      # symlinks → .agents/   (o Codex lê .agents/skills direto)
 ├── .specs/
 │   ├── config.json              # config da plataforma
 │   ├── discoveries/             # ← SUAS discoveries (RFC, spike, ADR, note)
@@ -77,8 +77,8 @@ Com o `@mir-code/ai-tools`, os mesmos comandos ficam em `mircode-ai specs-platfo
 | `featuresDir` | `.specs/specs` | Diretório lido pelo servidor (relativo à raiz do projeto). |
 | `agent.openTerminal` | `osascript` (macOS) | Terminal que abre o agent. Opções: `gnome-terminal`, `kitty`, `wezterm`, `none`. |
 | `agent.cli` | `claude` | CLI padrão ao abrir os modais de execução (chave de `agent.commands`). A última escolha é lembrada por sessão (`localStorage`). |
-| `agent.commands` | `{ claude, cursor }` | Comando **por CLI**. Chave = id da CLI (`claude`, `cursor`, ...); valor = comando disparado, com `{prompt}`, o placeholder opcional `{model}` (`--model <id>` ou vazio) e o token `feature-runner` (trocado pelo agent). O Cursor lê `.claude/agents/`, então os mesmos agents valem nas duas CLIs. |
-| `agent.modelsCommand` | `{ cursor: "cursor-agent --list-models" }` | Comando que lista modelos **dinamicamente** por CLI (saída parseada no formato `id - Nome`). |
+| `agent.commands` | `{ claude, cursor, codex }` | Comando **por CLI**. Chave = id da CLI (`claude`, `cursor`, `codex`, ...); valor = comando disparado, com `{prompt}`, o placeholder opcional `{model}` (`--model <id>` ou vazio) e o token `feature-runner` (trocado pelo agent). O Cursor lê `.claude/agents/`, então os mesmos agents valem nas duas CLIs; o Codex aciona a skill de mesmo nome (`$feature-runner`). |
+| `agent.modelsCommand` | `{ cursor: "cursor-agent --list-models", codex: "codex debug models" }` | Comando que lista modelos **dinamicamente** por CLI (saída no formato `id - Nome` ou o catálogo JSON do Codex). |
 | `agent.models` | `{ claude: [opus, sonnet, haiku, fable] }` | Lista **estática** de modelos por CLI — fallback ou única fonte (Claude Code não expõe listagem; usa aliases `--model`). |
 | `agent.command` | (derivado) | Legado/fallback (= `commands[cli]`). Configs antigas que só tinham `command` continuam funcionando. |
 | `agent.scopes` | 3 templates | Prompts para `feature`, `featureNoPause`, `task`. |
@@ -116,7 +116,7 @@ então aplicam as verificações dela. Sem `prototype`, o painel some e os agent
 
 A operação da plataforma (subir, parar, atualizar) não depende de agents — use o CLI `specs` diretamente. Veja a seção [Troubleshooting](#troubleshooting) abaixo.
 
-### Escolha da CLI (Claude Code / Cursor)
+### Escolha da CLI (Claude Code / Cursor / Codex)
 
 O medidor **Uso do plano** no rodapé das Execuções lê a fonte local mais recente. Para ele funcionar sem depender do app desktop do Claude, plugue o coletor no seu `statusLine` (`~/.claude/settings.json`). O comando abaixo imprime o trecho pronto, com o caminho do script dentro do pacote instalado:
 
@@ -128,9 +128,9 @@ Ele grava `rate_limits` em `~/.claude/specs-usage.json` a cada turno do Claude C
 
 As execuções aparecem na sidebar da direita, etiquetadas pela origem (`Spec`, `Refino`, `Discovery`, `Desenho`, `Protótipo`) e sobrevivem a um restart da plataforma — o histórico fica em `.specs/.jobs.json` (local, não versionado). Um job que estava vivo quando a plataforma caiu reaparece como `Cancelado · sessão anterior`: dá para reler o terminal, não para responder nele.
 
-Cada disparo de agent (Rodar Tarefa, Refinamento, Discovery, Desenho, Editar via IA) tem um seletor **Ferramenta** para escolher entre **Claude Code** (`claude --agent ...`) e **Cursor** (`cursor-agent ...`). As opções vêm das chaves de `agent.commands`. Para Cursor, instale e autentique o `cursor-agent` (`curl https://cursor.com/install -fsS | bash`).
+Cada disparo de agent (Rodar Tarefa, Refinamento, Discovery, Desenho, Editar via IA) tem um seletor **Ferramenta** para escolher entre **Claude Code** (`claude --agent ...`), **Cursor** (`cursor-agent ...`) e **Codex** (`codex "$feature-runner ..."`). As opções vêm das chaves de `agent.commands`. Para Cursor, instale e autentique o `cursor-agent` (`curl https://cursor.com/install -fsS | bash`). Para Codex, instale o CLI e rode `codex login`; no primeiro job em cada projeto ele pergunta se você confia na pasta — responda no terminal da execução.
 
-Abaixo há um seletor **Modelo** populado automaticamente (lembrado por sessão, por CLI): o Cursor lista dinamicamente via `cursor-agent --list-models`; o Claude Code usa os aliases de `agent.models.claude` (`opus`/`sonnet`/`haiku`/`fable`), pois o CLI não tem comando de listagem. A opção "Padrão da CLI" não passa `--model`. O modelo é injetado no `{model}` do comando.
+Abaixo há um seletor **Modelo** populado automaticamente (lembrado por sessão, por CLI): o Cursor lista dinamicamente via `cursor-agent --list-models` e o Codex via `codex debug models`; o Claude Code usa os aliases de `agent.models.claude` (`opus`/`sonnet`/`haiku`/`fable`), pois o CLI não tem comando de listagem. A opção "Padrão da CLI" não passa `--model`. O modelo é injetado no `{model}` do comando.
 
 ## Atualizar
 

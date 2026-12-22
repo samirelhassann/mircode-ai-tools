@@ -57,7 +57,7 @@ const NON_PARAMETERIZABLE = new Set(['auto'])
  * Seletor de esforço de raciocínio. No Claude Code vira a flag `--effort
  * <nível>`; no cursor-agent, parâmetro do próprio modelo — a CLI documenta
  * `claude-opus-4-8[context=1m,effort=high,fast=false]` —, o que só funciona com
- * um modelo parametrizável escolhido.
+ * um modelo parametrizável escolhido; no Codex, a config `model_reasoning_effort`.
  */
 export function AgentEffortSelect({ value, onChange, cli, model, hideLabel, className }: Props) {
   const usesModelParam = cli === 'cursor'
@@ -106,7 +106,9 @@ export function AgentEffortSelect({ value, onChange, cli, model, hideLabel, clas
               ? 'No cursor-agent o esforço viaja junto do modelo — escolha um modelo para habilitar.'
               : usesModelParam
                 ? 'Vai como parâmetro do modelo: modelo[effort=…].'
-                : 'Vai como flag do Claude Code: --effort <nível>.'
+                : cli === 'codex'
+                  ? 'Vai como config do Codex: model_reasoning_effort=<nível>.'
+                  : 'Vai como flag do Claude Code: --effort <nível>.'
       }
     />
   )

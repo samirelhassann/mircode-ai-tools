@@ -1,7 +1,7 @@
 {
   "name": "@mir-code/specs-platform",
   "version": "1.0.2",
-  "description": "Specs Platform — documentação de specs/features, discoveries e drawings com UI local e disparo de agents (Claude Code / Cursor).",
+  "description": "Specs Platform — documentação de specs/features, discoveries e drawings com UI local e disparo de agents (Claude Code / Cursor / Codex).",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -137,6 +137,7 @@ export function registerJobRoutes(
     // override da feature) — é ele que decide a ferramenta e o formato do prompt.
     let designPrompt: string | null = null
     let designLabel = ''
+    let designCli = body.cli
     if (body.kind === 'design') {
       const prototype = await resolvePrototype(projectRoot, config, body.feature)
       if (!prototype) {
@@ -144,6 +145,15 @@ export function registerJobRoutes(
           error: 'no_prototype',
           detail: 'Nenhum protótipo declarado em .specs/config.json nem no meta.json da feature.',
         })
+      }
+      // `/design` e o canvas do Claude Design só existem no Claude; no Codex o job
+      // subiria e morreria num comando desconhecido.
+      if (prototype.tool === 'claude-design' && body.cli === 'codex') {
+        const hint = 'O Claude Design só é editável pelo Claude Code. Escolha outra ferramenta.'
+        return reply.code(400).send({ error: 'cli_unsupported', detail: hint, hint })
+      }
+      if (prototype.tool === 'claude-design' && !body.cli && config.agent.cli === 'codex') {
+        designCli = 'claude'
       }
       designPrompt = buildDesignPrompt(
         prototype,
@@ -224,7 +234,7 @@ export function registerJobRoutes(
           designPrompt as string,
           config,
           projectRoot,
-          body.cli,
+          designCli,
           body.model,
           body.effort,
         )
@@ -315,7 +325,7 @@ export function registerJobRoutes(
         config,
         projectRoot,
         designLabel,
-        body.cli,
+        designCli,
         body.model,
         body.effort,
       )

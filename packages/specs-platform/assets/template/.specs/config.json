@@ -3,10 +3,12 @@
     "cli": "claude",
     "commands": {
       "claude": "claude {model} {effort} --agent feature-runner \"{prompt}\"",
-      "cursor": "cursor-agent {model} \"Use the feature-runner subagent. {prompt}\""
+      "cursor": "cursor-agent {model} \"Use the feature-runner subagent. {prompt}\"",
+      "codex": "codex --no-alt-screen {model} {effort} \"$feature-runner {prompt}\""
     },
     "modelsCommand": {
-      "cursor": "cursor-agent --list-models"
+      "cursor": "cursor-agent --list-models",
+      "codex": "codex debug models"
     },
     "models": {
       "claude": [

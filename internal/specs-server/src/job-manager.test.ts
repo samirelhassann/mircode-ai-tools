@@ -43,6 +43,10 @@ describe('stripAnsi', () => {
     expect(stripAnsi('\x1b[38;2;153;153;153m✻\x1b[3G ok\x1b[39m')).toBe('✻ ok')
   })
 
+  it('remove CSI com parâmetros privados, que o Codex emite ao subir', () => {
+    expect(stripAnsi('\x1b[>4;0m\x1b[>7u\x1b[?u\x1b[?2026hok')).toBe('ok')
+  })
+
   it('remove OSC de título de janela — o `]0;` que vazava para o hint', () => {
     expect(stripAnsi('\x1b]0;✳ drawing-agent\x07pronto')).toBe('pronto')
   })

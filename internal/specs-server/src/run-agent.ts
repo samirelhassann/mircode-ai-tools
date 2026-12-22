@@ -25,8 +25,12 @@ type RunAgentInput = {
  * que só tinham `agent.command`.
  */
 export function resolveCommand(config: SpecsConfig, cli?: AgentCli): string {
-  const key = cli && config.agent.commands?.[cli] ? cli : config.agent.cli
-  return config.agent.commands?.[key] ?? config.agent.command
+  return config.agent.commands?.[resolveCli(config, cli)] ?? config.agent.command
+}
+
+/** CLI que vai rodar de fato: a pedida, se configurada; senão a padrão da config. */
+function resolveCli(config: SpecsConfig, cli?: AgentCli): AgentCli {
+  return cli && config.agent.commands?.[cli] ? cli : config.agent.cli
 }
 
 /**
@@ -49,14 +53,18 @@ export function injectModel(
  * Como cada CLI recebe o nível de esforço. O Claude Code tem a flag `--effort`;
  * o cursor-agent expõe o esforço como parâmetro entre colchetes do próprio
  * modelo (`claude-opus-4-8[effort=high]`), então lá ele só se aplica quando há
- * um modelo escolhido.
+ * um modelo escolhido; o Codex não tem flag dedicada, só a chave de config
+ * `model_reasoning_effort`.
  */
-const EFFORT_MODE: Record<string, 'flag' | 'model-param'> = {
+type EffortMode = 'flag' | 'model-param' | 'codex-config'
+
+const EFFORT_MODE: Record<string, EffortMode> = {
   claude: 'flag',
   cursor: 'model-param',
+  codex: 'codex-config',
 }
 
-function effortMode(cli: string | undefined): 'flag' | 'model-param' {
+function effortMode(cli: string | undefined): EffortMode {
   return EFFORT_MODE[cli ?? 'claude'] ?? 'flag'
 }
 
@@ -80,8 +88,9 @@ export function injectEffort(
   template: string,
   effort: AgentEffort | undefined,
   quote: (s: string) => string,
+  flagName = '--effort ',
 ): string {
-  const flag = effort ? `--effort ${quote(effort)}` : ''
+  const flag = effort ? `${flagName}${quote(effort)}` : ''
   // Sem esforço, o placeholder leva junto o espaço que o precede — senão o
   // comando fica com espaço sobrando no meio.
   if (template.includes('{effort}')) {
@@ -101,11 +110,14 @@ export function buildCommand(
   effort: AgentEffort | undefined,
   quote: (s: string) => string,
 ): string {
-  const mode = effortMode(cli)
+  const mode = effortMode(resolveCli(config, cli))
   const effectiveModel =
     mode === 'model-param' && model && effort ? withEffortParam(model, effort) : model
   const withModel = injectModel(resolveCommand(config, cli), effectiveModel, quote)
-  return mode === 'flag' ? injectEffort(withModel, effort, quote) : withModel
+  if (mode === 'model-param') return withModel
+  return mode === 'codex-config'
+    ? injectEffort(withModel, effort, quote, '-c model_reasoning_effort=')
+    : injectEffort(withModel, effort, quote)
 }
 
 export type RunAgentResult =
@@ -124,6 +136,19 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", String.raw`'\''`)}'`
 }
 
+/**
+ * Expande `{prompt}` num comando de shell. O token entre aspas que o contém é
+ * reescrito inteiro com aspas simples: dentro de aspas duplas o shell expandiria
+ * o `$feature-runner` do Codex — e qualquer `$(...)` ou crase do texto digitado.
+ */
+export function fillShellPrompt(template: string, prompt: string): string {
+  return template.replace(
+    /"([^"]*)\{prompt\}([^"]*)"|'([^']*)\{prompt\}([^']*)'|\{prompt\}/g,
+    (_match, dqBefore = '', dqAfter = '', sqBefore = '', sqAfter = '') =>
+      shellQuote(`${dqBefore}${sqBefore}${prompt}${dqAfter}${sqAfter}`),
+  )
+}
+
 export async function readFeatureTitle(metaPath: string, fallback: string): Promise<string> {
   try {
     const raw = await readFile(metaPath, 'utf8')
@@ -140,10 +165,10 @@ export function resolvePrompt(
   ctx: { feature: string; task?: string; featureTitle: string; featurePath: string },
 ): string {
   return template
-    .replaceAll('{feature}', ctx.feature)
-    .replaceAll('{task}', ctx.task ?? '')
-    .replaceAll('{featureTitle}', ctx.featureTitle)
-    .replaceAll('{featurePath}', ctx.featurePath)
+    .replaceAll('{feature}', () => ctx.feature)
+    .replaceAll('{task}', () => ctx.task ?? '')
+    .replaceAll('{featureTitle}', () => ctx.featureTitle)
+    .replaceAll('{featurePath}', () => ctx.featurePath)
 }
 
 function buildTerminalCommand(
@@ -262,7 +287,8 @@ function parseInlineCommand(
     // Fallback: acrescenta o prompt como último argumento
     cleaned.push(prompt)
   } else {
-    cleaned[promptIdx] = (cleaned[promptIdx] ?? '').replaceAll('{prompt}', prompt)
+    // Função, não string: `$&` e afins no texto do usuário são padrões do replace.
+    cleaned[promptIdx] = (cleaned[promptIdx] ?? '').replaceAll('{prompt}', () => prompt)
   }
   const [file, ...args] = cleaned
   if (!file) return null
@@ -323,6 +349,7 @@ export function stripAgentFlag(template: string): string {
   return template
     .replace(/\s--agent(?:=|\s+)[^\s"']+/g, '')
     .replace(/Use the feature-runner subagent\.\s*/g, '')
+    .replace(/\$feature-runner\s*/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -354,7 +381,7 @@ export function runDesign(
   effort?: AgentEffort,
 ): RunAgentResult {
   const command = stripAgentFlag(buildCommand(config, cli, model, effort, shellQuote))
-  const shellCommand = command.replaceAll('{prompt}', shellQuote(prompt))
+  const shellCommand = fillShellPrompt(command, prompt)
   return spawnInTerminal(config, projectRoot, shellCommand)
 }
 
@@ -379,7 +406,7 @@ export async function runAgent(
   })
 
   const commandTemplate = buildCommand(config, cli, model, effort, shellQuote)
-  const shellCommand = commandTemplate.replaceAll('{prompt}', shellQuote(prompt))
+  const shellCommand = fillShellPrompt(commandTemplate, prompt)
 
   return spawnInTerminal(config, projectRoot, shellCommand)
 }
@@ -441,7 +468,7 @@ function runNamedAgent(
   const command = baseCommand.includes('feature-runner')
     ? baseCommand.replaceAll('feature-runner', agentName)
     : `claude --agent ${agentName} "{prompt}"`
-  const shellCommand = command.replaceAll('{prompt}', shellQuote(userPrompt))
+  const shellCommand = fillShellPrompt(command, userPrompt)
   return spawnInTerminal(config, projectRoot, shellCommand)
 }
 
@@ -452,9 +479,13 @@ const MODEL_BARE_RE = /^[A-Za-z0-9][A-Za-z0-9._\-/:]*$/
 /**
  * Parseia a saída de um comando de listagem de modelos. Aceita linhas no
  * formato `id - Nome de Exibição` (cursor-agent --list-models) ou só o id.
- * Linhas de cabeçalho/ruído (com espaços e sem ` - `) são ignoradas.
+ * Linhas de cabeçalho/ruído (com espaços e sem ` - `) são ignoradas. O catálogo
+ * JSON do Codex (`codex debug models`) também é aceito.
  */
 export function parseModelsOutput(output: string): AgentModel[] {
+  const catalog = parseCodexCatalog(output)
+  if (catalog) return catalog
+
   const seen = new Set<string>()
   const models: AgentModel[] = []
   for (const raw of output.replace(ANSI_RE, '').split('\n')) {
@@ -476,6 +507,48 @@ export function parseModelsOutput(output: string): AgentModel[] {
     if (models.length >= 200) break
   }
   return models
+}
+
+type CodexModel = {
+  slug?: unknown
+  display_name?: unknown
+  visibility?: unknown
+  context_window?: unknown
+}
+
+/** `272000` → `272K`, `1000000` → `1M`. */
+function formatContext(tokens: number): string {
+  return tokens >= 1_000_000
+    ? `${Number((tokens / 1_000_000).toFixed(1))}M`
+    : `${Math.round(tokens / 1000)}K`
+}
+
+/**
+ * Catálogo do Codex: `{ "models": [{ slug, display_name, visibility, ... }] }`.
+ * Só entram os `visibility: "list"` — os demais o próprio Codex esconde do
+ * seletor dele. Devolve `null` quando a saída não é esse JSON.
+ */
+function parseCodexCatalog(output: string): AgentModel[] | null {
+  if (!output.trimStart().startsWith('{')) return null
+  let entries: unknown
+  try {
+    entries = (JSON.parse(output) as { models?: unknown }).models
+  } catch {
+    return null
+  }
+  if (!Array.isArray(entries)) return null
+  return (entries as CodexModel[]).flatMap((m) => {
+    if (typeof m?.slug !== 'string' || m.visibility !== 'list') return []
+    return [
+      {
+        id: m.slug,
+        label: typeof m.display_name === 'string' ? m.display_name : m.slug,
+        ...(typeof m.context_window === 'number'
+          ? { context: formatContext(m.context_window) }
+          : {}),
+      },
+    ]
+  })
 }
 
 function runForStdout(

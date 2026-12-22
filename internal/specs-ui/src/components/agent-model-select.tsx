@@ -26,6 +26,13 @@ type Props = {
 
 const DEFAULT_VALUE = '__default__'
 
+/** De onde sai o consumo em cada CLI — o preço exibido é só o da API Anthropic. */
+const CLI_HINT: Record<string, string> = {
+  cursor:
+    'Do mais leve ao mais capaz. Preço é o da API Anthropic, referência — no Cursor o consumo segue o seu plano.',
+  codex: 'Do mais leve ao mais capaz. Lista do próprio Codex; o consumo segue o seu plano.',
+}
+
 type Variant = { key: string; tone: 'success' | 'accent' | 'neutral' | 'warning'; text: string }
 
 /** Preço cheio riscado + preço promocional em destaque, com a data limite. */
@@ -69,7 +76,7 @@ export function AgentModelSelect({ cli, value, onChange, hideLabel, className }:
         const tier = tierOf(model.id)
         // O label da CLI é mais confiável que o catálogo para contexto: é o
         // próprio fornecedor declarando ("Opus 5 1M Thinking").
-        const context = contextFromLabel(model.label) ?? family?.context ?? null
+        const context = model.context ?? contextFromLabel(model.label) ?? family?.context ?? null
         const variants = [
           promo ? { key: 'promo', tone: 'success' as const, text: 'promo' } : null,
           effort ? { key: 'effort', tone: 'accent' as const, text: EFFORT_LABEL[effort] } : null,
@@ -116,11 +123,8 @@ export function AgentModelSelect({ cli, value, onChange, hideLabel, className }:
       hint={
         isError
           ? 'Não foi possível listar modelos — verifique se a CLI está instalada. Usando o padrão.'
-          : data?.source === 'static'
-            ? 'Do mais leve ao mais capaz. Preço por milhão de tokens (entrada / saída).'
-            : // No Cursor o consumo sai do plano, não da API Anthropic: o preço
-              // listado serve só para comparar o peso relativo dos modelos.
-              'Do mais leve ao mais capaz. Preço é o da API Anthropic, referência — no Cursor o consumo segue o seu plano.'
+          : (CLI_HINT[cli] ??
+            'Do mais leve ao mais capaz. Preço por milhão de tokens (entrada / saída).')
       }
     />
   )

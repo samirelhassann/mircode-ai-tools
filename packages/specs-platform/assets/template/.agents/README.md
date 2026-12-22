@@ -1,7 +1,8 @@
 # Agentes e skills (fonte única)
 
 Este diretório é a **fonte de verdade** dos subagentes e skills do projeto. Claude Code e Cursor leem
-os mesmos arquivos via symlinks, criados pelo instalador da Specs Platform:
+os mesmos arquivos via symlinks, criados pelo instalador da Specs Platform; o Codex lê
+`.agents/skills/` diretamente:
 
 ```
 .agents/
@@ -10,13 +11,14 @@ os mesmos arquivos via symlinks, criados pelo instalador da Specs Platform:
 ├── scripts/    ← validadores determinísticos     (fora de qualquer symlink)
 ├── project.md  ← configuração deste projeto      (fora de qualquer symlink)
 ├── README.md   ← este arquivo                    (fora de qualquer symlink)
-└── RUNTIME.md  ← mapa de tools Claude Code ↔ Cursor (fora de qualquer symlink)
+└── RUNTIME.md  ← mapa de tools Claude Code ↔ Cursor ↔ Codex (fora de qualquer symlink)
 ```
 
 | Consumidor | Agentes | Skills |
 |---|---|---|
 | Claude Code | `.claude/agents/` → `.agents/agents/` | `.claude/skills/` → `.agents/skills/` |
 | Cursor | `.cursor/agents/` → `.agents/agents/` | `.cursor/skills/` → `.agents/skills/` |
+| Codex | — (usa a skill de mesmo nome) | `.agents/skills/`, sem symlink |
 
 > **Por que `agents/` e `skills/` são irmãs, e não aninhadas.** Claude Code e Cursor varrem o
 > diretório de agentes **recursivamente** e registram todo `.md` com frontmatter `name` +
@@ -58,7 +60,7 @@ Isso entrega três coisas ao mesmo tempo:
   fases; o detalhe de cada fase mora em `references/`, lido só quando a fase começa.
 - **Contexto isolado quando importa.** Delegar via `Agent` / `Task` com `subagent_type` continua
   funcionando e continua nascendo com contexto limpo.
-- **Invocação direta quando não importa.** `/feature-runner` (Claude Code) ou ler o `SKILL.md`
+- **Invocação direta quando não importa.** `/feature-runner` (Claude Code), `$feature-runner` (Codex) ou ler o `SKILL.md`
   (Cursor) roda o mesmo processo sem subagente.
 
 **Para mudar comportamento, edite a skill.** O arquivo do agente só muda se o `description` (que

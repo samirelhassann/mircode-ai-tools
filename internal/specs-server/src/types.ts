@@ -16,14 +16,19 @@ export type DrawingType = 'architecture' | 'flow' | 'sequence' | 'data' | 'state
 export type ExecutionMode = 'inline' | 'external'
 
 /**
- * Chave da CLI de agente usada para disparar os jobs. `claude` (Claude Code) e
- * `cursor` (cursor-agent) são reconhecidas nativamente; chaves extras podem ser
- * adicionadas em `agent.commands` do `.specs/config.json`.
+ * Chave da CLI de agente usada para disparar os jobs. `claude` (Claude Code),
+ * `cursor` (cursor-agent) e `codex` (Codex CLI) são reconhecidas nativamente;
+ * chaves extras podem ser adicionadas em `agent.commands` do `.specs/config.json`.
  */
 export type AgentCli = string
 
 /** Modelo de uma CLI: `id` é o valor passado para `--model`; `label` é o nome amigável. */
-export type AgentModel = { id: string; label: string }
+export type AgentModel = {
+  id: string
+  label: string
+  /** Janela de contexto formatada (`272K`), quando a CLI informa. */
+  context?: string
+}
 
 /** Níveis de esforço de raciocínio aceitos pelas CLIs (do mais barato ao mais caro). */
 export const AGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const

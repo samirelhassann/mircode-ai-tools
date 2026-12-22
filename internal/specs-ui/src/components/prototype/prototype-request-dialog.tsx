@@ -34,11 +34,14 @@ export function PrototypeRequestDialog({ open, onOpenChange, prototype, feature,
   const upsertJob = useJobsStore((s) => s.upsertJob)
   const openJobDialog = useJobsStore((s) => s.openDialog)
   const mode = configData?.config.agent.defaultExecutionMode ?? 'inline'
-  const { cli, setCli, clis } = useAgentCli(configData?.config)
+  const { cli: chosenCli, setCli, clis: allClis } = useAgentCli(configData?.config)
+  const isClaudeDesign = prototype.tool === 'claude-design'
+  // O canvas do Claude Design não é editável pelo Codex. Filtra só aqui, sem
+  // mexer na última escolha salva, que continua valendo nos outros diálogos.
+  const clis = isClaudeDesign ? allClis.filter((c) => c !== 'codex') : allClis
+  const cli = clis.includes(chosenCli) ? chosenCli : (clis[0] ?? 'claude')
   const { model, setModel } = useAgentModel(cli)
   const { effort, setEffort } = useAgentEffort(cli)
-
-  const isClaudeDesign = prototype.tool === 'claude-design'
 
   useEffect(() => {
     if (open) setMessage('')
@@ -122,7 +125,7 @@ export function PrototypeRequestDialog({ open, onOpenChange, prototype, feature,
                   </>
                 ) : (
                   <>
-                    O pedido vai para o Claude Code com instrução de editar{' '}
+                    O pedido vai para a ferramenta escolhida com instrução de editar{' '}
                     <code className="text-[var(--accent)] font-mono text-[12px]">
                       {prototype.file}
                     </code>{' '}

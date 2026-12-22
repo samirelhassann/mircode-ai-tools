@@ -25,7 +25,7 @@ O Verifier é **read-only** sobre a árvore real: ele não escreve, não corrige
 
 ## Como delegar
 
-Um `Agent` (Claude Code) / `Task` (Cursor) novo, com o payload:
+Um `Agent` (Claude Code) / `Task` (Cursor) / `spawn_agent` (Codex) novo, com o payload:
 
 - os critérios de aceite da task (com os IDs, se houver) — **a fonte de verdade**;
 - o range de diff da entrega (`git diff --stat` do working tree, ou o range de commits);

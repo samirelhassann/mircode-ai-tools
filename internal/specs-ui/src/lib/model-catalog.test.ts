@@ -67,6 +67,12 @@ describe('tierOf', () => {
   it('cai no palpite por nome quando o id é desconhecido', () => {
     expect(tierOf('claude-haiku-9-9')).toBe(1)
   })
+
+  it('classifica as linhas do Codex em qualquer geração', () => {
+    expect(['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra'].map(tierOf)).toEqual([
+      1, 2, 3, 4,
+    ])
+  })
 })
 
 describe('compareModels', () => {

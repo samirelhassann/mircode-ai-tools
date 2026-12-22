@@ -7,11 +7,13 @@ const STORAGE_KEY = 'specs-last-agent-cli'
 export const CLI_LABELS: Record<string, string> = {
   claude: 'Claude Code',
   cursor: 'Cursor',
+  codex: 'Codex',
 }
 
 export const CLI_DESCRIPTIONS: Record<string, string> = {
   claude: 'Dispara o agent via Claude Code (claude --agent).',
   cursor: 'Dispara o agent via Cursor (cursor-agent) usando o mesmo subagent.',
+  codex: 'Dispara a skill do agent via Codex CLI (codex).',
 }
 
 export function cliLabel(cli: string): string {

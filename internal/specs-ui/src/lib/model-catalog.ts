@@ -164,8 +164,8 @@ const FAMILIES: Record<string, ModelFamily> = {
 
   // OpenAI
   'gpt-5.6-sol': other(3, 'GPT-5.6 Sol', OPENAI),
-  'gpt-5.6-luna': other(3, 'GPT-5.6 Luna', OPENAI),
-  'gpt-5.6-terra': other(3, 'GPT-5.6 Terra', OPENAI),
+  'gpt-5.6-luna': other(1, 'GPT-5.6 Luna', OPENAI),
+  'gpt-5.6-terra': other(2, 'GPT-5.6 Terra', OPENAI),
   'gpt-5.5': other(2, 'GPT-5.5', OPENAI),
   'gpt-5.4': other(2, 'GPT-5.4', OPENAI),
   'gpt-5.4-mini': other(1, 'GPT-5.4 Mini', OPENAI),
@@ -225,6 +225,11 @@ export const EFFORT_LABEL: Record<ModelEffort, string> = {
 
 /** Família pelo nome, para ids que nem o descascamento resolve. */
 const FAMILY_TIER: Array<[RegExp, number]> = [
+  // Linhas do Codex: valem para qualquer geração (`gpt-6.1-sol`, `gpt-6.3-astra`…).
+  [/^gpt-.*-luna$/i, 1],
+  [/^gpt-.*-terra$/i, 2],
+  [/^gpt-.*-sol$/i, 3],
+  [/^gpt-.*-astra$/i, 4],
   [/haiku|mini|nano|flash|composer|kimi/i, 1],
   [/sonnet|grok|gpt-5\.[1-5]|gemini/i, 2],
   [/opus|gpt-5\.6/i, 3],
