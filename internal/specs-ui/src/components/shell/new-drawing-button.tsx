@@ -7,9 +7,11 @@ import { useConfig } from '@/hooks/use-config'
 import { useAgentCli } from '@/hooks/use-agent-cli'
 import { useAgentModel } from '@/hooks/use-agent-model'
 import { useAgentEffort } from '@/hooks/use-agent-effort'
+import { useAgentContext } from '@/hooks/use-agent-context'
 import { AgentCliSelect } from '@/components/agent-cli-select'
 import { AgentModelSelect } from '@/components/agent-model-select'
 import { AgentEffortSelect } from '@/components/agent-effort-select'
+import { AgentContextSelect } from '@/components/agent-context-select'
 import { useJobsStore } from '@/lib/use-jobs-store'
 import { cn } from '@/lib/cn'
 
@@ -29,6 +31,7 @@ export function NewDrawingButton() {
   const { cli, setCli, clis } = useAgentCli(configData?.config)
   const { model, setModel } = useAgentModel(cli)
   const { effort, setEffort } = useAgentEffort(cli)
+  const { context, setContext, choices } = useAgentContext(cli, model)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -42,6 +45,7 @@ export function NewDrawingButton() {
         cli,
         model,
         effort,
+        context,
         prompt: trimmed,
       })
       if (res.mode === 'external') {
@@ -136,6 +140,14 @@ export function NewDrawingButton() {
               <div className="grid grid-cols-[3fr_2fr] gap-3 mt-4">
                 <AgentModelSelect cli={cli} value={model} onChange={setModel} />
                 <AgentEffortSelect cli={cli} value={effort} onChange={setEffort} model={model} />
+                <AgentContextSelect
+                  className="col-span-2"
+                  cli={cli}
+                  model={model}
+                  value={context}
+                  onChange={setContext}
+                  choices={choices}
+                />
               </div>
             </div>
             <div

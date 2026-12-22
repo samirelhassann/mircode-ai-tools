@@ -1,4 +1,5 @@
 import * as RadioGroup from '@radix-ui/react-radio-group'
+import { AgentCliIcon } from '@/components/agent-cli-icon'
 import { CLI_DESCRIPTIONS, cliLabel } from '@/hooks/use-agent-cli'
 import type { AgentCli } from '@/lib/types'
 import { cn } from '@/lib/cn'
@@ -11,8 +12,6 @@ type Props = {
   hideLabel?: boolean
   className?: string
 }
-
-const CLI_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3' }
 
 /**
  * Seletor da CLI de agente (Claude Code / Cursor / Codex / ...). As opções vêm das
@@ -32,34 +31,35 @@ export function AgentCliSelect({ clis, value, onChange, hideLabel, className }: 
       <RadioGroup.Root
         value={value}
         onValueChange={(v) => onChange(v as AgentCli)}
-        className={cn('grid gap-2', CLI_COLUMNS[clis.length] ?? 'grid-cols-1')}
+        className={cn('grid gap-2', clis.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}
       >
         {clis.map((cli) => (
           <RadioGroup.Item
             key={cli}
             value={cli}
             className={cn(
-              'text-left rounded-lg border p-3 transition-colors',
+              'flex flex-col items-start text-left rounded-lg border p-3 transition-colors',
               'border-[var(--border)] bg-transparent',
               'data-[state=checked]:border-[var(--accent)] data-[state=checked]:bg-[var(--accent-subtle-weak)]',
               'hover:border-[var(--text-secondary)]',
             )}
           >
-            <div className="flex items-center gap-2">
-              <div
+            <span className="flex w-full items-start justify-between">
+              <AgentCliIcon cli={cli} />
+              <span
                 className={cn(
                   'size-4 rounded-full border flex items-center justify-center',
                   value === cli ? 'border-[var(--accent)]' : 'border-[var(--text-muted)]',
                 )}
               >
                 {value === cli ? <span className="size-2 rounded-full bg-[var(--accent)]" /> : null}
-              </div>
-              <span className="text-sm font-medium">{cliLabel(cli)}</span>
-            </div>
+              </span>
+            </span>
+            <span className="mt-2.5 text-sm font-medium">{cliLabel(cli)}</span>
             {CLI_DESCRIPTIONS[cli] ? (
-              <p className="text-xs text-[var(--text-secondary)] mt-1 pl-6">
+              <span className="mt-1 text-xs text-[var(--text-secondary)]">
                 {CLI_DESCRIPTIONS[cli]}
-              </p>
+              </span>
             ) : null}
           </RadioGroup.Item>
         ))}

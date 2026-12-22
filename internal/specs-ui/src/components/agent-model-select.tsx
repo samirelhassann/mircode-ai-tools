@@ -3,10 +3,10 @@ import { useAgentModels } from '@/hooks/use-agent-model'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { PowerBar } from '@/components/ui/power-bar'
 import { Badge } from '@/components/ui/badge'
+import { formatTokens, modelContext } from '@/lib/agent-context'
 import {
   activePromo,
   compareModels,
-  contextFromLabel,
   EFFORT_LABEL,
   formatPricing,
   formatPromoDeadline,
@@ -56,7 +56,7 @@ function PricingLine({ family }: { family: ModelFamily }) {
  * Seletor de modelo da CLI, do mais leve ao mais capaz, com barra de potência,
  * custo por milhão de tokens, janela de contexto e selos de variante (esforço,
  * thinking, fast, promoção vigente). A lista vem de `/api/agent-models` — no
- * Cursor são ~200 ids, então o select entra em modo busca.
+ * Cursor são mais de 400 ids, então o select entra em modo busca.
  */
 export function AgentModelSelect({ cli, value, onChange, hideLabel, className }: Props) {
   const { data, isLoading, isError } = useAgentModels(cli)
@@ -74,9 +74,11 @@ export function AgentModelSelect({ cli, value, onChange, hideLabel, className }:
         const { family, effort, thinking, fast } = parseModelId(model.id)
         const promo = family ? activePromo(family) : null
         const tier = tierOf(model.id)
-        // O label da CLI é mais confiável que o catálogo para contexto: é o
-        // próprio fornecedor declarando ("Opus 5 1M Thinking").
-        const context = model.context ?? contextFromLabel(model.label) ?? family?.context ?? null
+        const context = modelContext(cli, model)
+        const max =
+          model.maxContextTokens && model.maxContextTokens > (model.contextTokens ?? 0)
+            ? formatTokens(model.maxContextTokens)
+            : null
         const variants = [
           promo ? { key: 'promo', tone: 'success' as const, text: 'promo' } : null,
           effort ? { key: 'effort', tone: 'accent' as const, text: EFFORT_LABEL[effort] } : null,
@@ -87,7 +89,12 @@ export function AgentModelSelect({ cli, value, onChange, hideLabel, className }:
         return {
           value: model.id,
           label: family ? family.displayName : model.label,
-          description: family ? <PricingLine family={family} /> : model.id,
+          description: (
+            <>
+              {family ? <PricingLine family={family} /> : model.id}
+              {max ? ` · contexto até ${max}` : null}
+            </>
+          ),
           meta: context ? `${context} ctx` : undefined,
           indicator: tier >= 1 && tier <= 4 ? <PowerBar level={tier} /> : undefined,
           badge: variants.length ? (
@@ -103,7 +110,7 @@ export function AgentModelSelect({ cli, value, onChange, hideLabel, className }:
         }
       }),
     ]
-  }, [models])
+  }, [cli, models])
 
   if (!isLoading && !isError && models.length === 0) return null
 

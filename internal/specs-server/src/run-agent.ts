@@ -17,6 +17,7 @@ type RunAgentInput = {
   cli?: AgentCli
   model?: string
   effort?: AgentEffort
+  context?: number
 }
 
 /**
@@ -100,8 +101,41 @@ export function injectEffort(
   return template.replace(/^(\s*\S+)/, `$1 ${flag}`)
 }
 
+/** Única janela reduzida do Claude Code: ele só liga ou desliga o 1M. */
+export const CLAUDE_REDUCED_CONTEXT = 200_000
+
 /**
- * Resolve modelo + esforço para a CLI escolhida e devolve o comando pronto.
+ * Se a CLI consegue rodar com a janela pedida. O cursor-agent não deixa mudar:
+ * lá a janela vem fixa no modelo.
+ */
+export function supportsContext(
+  config: SpecsConfig,
+  cli: AgentCli | undefined,
+  context: number,
+): boolean {
+  const resolved = resolveCli(config, cli)
+  if (resolved === 'codex') return true
+  return resolved === 'claude' && context === CLAUDE_REDUCED_CONTEXT
+}
+
+/**
+ * Aplica a janela de contexto. O Codex recebe a config `model_context_window`
+ * (ele mesmo limita ao máximo do modelo). O Claude Code só tem uma variável de
+ * ambiente, passada via `env` para valer no PTY e em qualquer shell externo.
+ */
+function injectContext(command: string, cli: AgentCli, context: number | undefined): string {
+  if (!context) return command
+  if (cli === 'codex') {
+    return command.replace(/^(\s*\S+)/, `$1 -c model_context_window=${context}`)
+  }
+  if (cli === 'claude' && context === CLAUDE_REDUCED_CONTEXT) {
+    return `env CLAUDE_CODE_DISABLE_1M_CONTEXT=1 ${command}`
+  }
+  return command
+}
+
+/**
+ * Resolve modelo, esforço e contexto para a CLI escolhida e devolve o comando pronto.
  */
 export function buildCommand(
   config: SpecsConfig,
@@ -109,15 +143,19 @@ export function buildCommand(
   model: string | undefined,
   effort: AgentEffort | undefined,
   quote: (s: string) => string,
+  context?: number,
 ): string {
-  const mode = effortMode(resolveCli(config, cli))
+  const resolvedCli = resolveCli(config, cli)
+  const mode = effortMode(resolvedCli)
   const effectiveModel =
     mode === 'model-param' && model && effort ? withEffortParam(model, effort) : model
   const withModel = injectModel(resolveCommand(config, cli), effectiveModel, quote)
   if (mode === 'model-param') return withModel
-  return mode === 'codex-config'
-    ? injectEffort(withModel, effort, quote, '-c model_reasoning_effort=')
-    : injectEffort(withModel, effort, quote)
+  const withEffort =
+    mode === 'codex-config'
+      ? injectEffort(withModel, effort, quote, '-c model_reasoning_effort=')
+      : injectEffort(withModel, effort, quote)
+  return injectContext(withEffort, resolvedCli, context)
 }
 
 export type RunAgentResult =
@@ -303,7 +341,7 @@ export async function buildAgentInlineCommand(
   config: SpecsConfig,
   projectRoot: string,
 ): Promise<InlineCommand | null> {
-  const { scope, feature, task, cli, model, effort } = input
+  const { scope, feature, task, cli, model, effort, context } = input
   const featuresDir = config.featuresDir ?? 'features'
   const featureMetaPath = path.join(projectRoot, featuresDir, feature, 'meta.json')
   const featureTitle = await readFeatureTitle(featureMetaPath, feature)
@@ -314,7 +352,7 @@ export async function buildAgentInlineCommand(
     featureTitle,
     featurePath: `${featuresDir}/${feature}/`,
   })
-  const command = buildCommand(config, cli, model, effort, (s) => s)
+  const command = buildCommand(config, cli, model, effort, (s) => s, context)
   const parsed = parseInlineCommand(command, 'feature-runner', prompt)
   if (!parsed) return null
   const cwd = path.resolve(projectRoot, config.agent.cwd ?? '.')
@@ -332,8 +370,9 @@ export function buildNamedAgentInlineCommand(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): InlineCommand | null {
-  const command = buildCommand(config, cli, model, effort, (s) => s)
+  const command = buildCommand(config, cli, model, effort, (s) => s, context)
   const parsed = parseInlineCommand(command, agentName, userPrompt)
   if (!parsed) return null
   const cwd = path.resolve(projectRoot, config.agent.cwd ?? '.')
@@ -363,8 +402,9 @@ export function buildDesignInlineCommand(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): InlineCommand | null {
-  const command = stripAgentFlag(buildCommand(config, cli, model, effort, (s) => s))
+  const command = stripAgentFlag(buildCommand(config, cli, model, effort, (s) => s, context))
   const parsed = parseInlineCommand(command, 'design', prompt)
   if (!parsed) return null
   const cwd = path.resolve(projectRoot, config.agent.cwd ?? '.')
@@ -379,8 +419,9 @@ export function runDesign(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  const command = stripAgentFlag(buildCommand(config, cli, model, effort, shellQuote))
+  const command = stripAgentFlag(buildCommand(config, cli, model, effort, shellQuote, context))
   const shellCommand = fillShellPrompt(command, prompt)
   return spawnInTerminal(config, projectRoot, shellCommand)
 }
@@ -390,7 +431,7 @@ export async function runAgent(
   config: SpecsConfig,
   projectRoot: string,
 ): Promise<RunAgentResult> {
-  const { scope, feature, task, cli, model, effort } = input
+  const { scope, feature, task, cli, model, effort, context } = input
 
   const featuresDir = config.featuresDir ?? 'features'
   const featureMetaPath = path.join(projectRoot, featuresDir, feature, 'meta.json')
@@ -405,7 +446,7 @@ export async function runAgent(
     featurePath: `${featuresDir}/${feature}/`,
   })
 
-  const commandTemplate = buildCommand(config, cli, model, effort, shellQuote)
+  const commandTemplate = buildCommand(config, cli, model, effort, shellQuote, context)
   const shellCommand = fillShellPrompt(commandTemplate, prompt)
 
   return spawnInTerminal(config, projectRoot, shellCommand)
@@ -418,8 +459,9 @@ export function runRefinement(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  return runNamedAgent('refinement', userPrompt, config, projectRoot, cli, model, effort)
+  return runNamedAgent('refinement', userPrompt, config, projectRoot, cli, model, effort, context)
 }
 
 export function runDrawingAgent(
@@ -429,8 +471,18 @@ export function runDrawingAgent(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  return runNamedAgent('drawing-agent', userPrompt, config, projectRoot, cli, model, effort)
+  return runNamedAgent(
+    'drawing-agent',
+    userPrompt,
+    config,
+    projectRoot,
+    cli,
+    model,
+    effort,
+    context,
+  )
 }
 
 export function runRefinementRunner(
@@ -440,8 +492,18 @@ export function runRefinementRunner(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  return runNamedAgent('refinement-runner', userPrompt, config, projectRoot, cli, model, effort)
+  return runNamedAgent(
+    'refinement-runner',
+    userPrompt,
+    config,
+    projectRoot,
+    cli,
+    model,
+    effort,
+    context,
+  )
 }
 
 export function runDiscoveryAgent(
@@ -451,8 +513,18 @@ export function runDiscoveryAgent(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  return runNamedAgent('discovery-agent', userPrompt, config, projectRoot, cli, model, effort)
+  return runNamedAgent(
+    'discovery-agent',
+    userPrompt,
+    config,
+    projectRoot,
+    cli,
+    model,
+    effort,
+    context,
+  )
 }
 
 function runNamedAgent(
@@ -463,8 +535,9 @@ function runNamedAgent(
   cli?: AgentCli,
   model?: string,
   effort?: AgentEffort,
+  context?: number,
 ): RunAgentResult {
-  const baseCommand = buildCommand(config, cli, model, effort, shellQuote)
+  const baseCommand = buildCommand(config, cli, model, effort, shellQuote, context)
   const command = baseCommand.includes('feature-runner')
     ? baseCommand.replaceAll('feature-runner', agentName)
     : `claude --agent ${agentName} "{prompt}"`
@@ -473,6 +546,8 @@ function runNamedAgent(
 }
 
 const ANSI_RE = /\x1b\[[0-9;]*m/g
+/** Só um teto de segurança: o cursor-agent já lista mais de 400. */
+const MAX_MODELS = 2000
 const MODEL_LINE_RE = /^([A-Za-z0-9][A-Za-z0-9._\-/:]*)\s+-\s+(.+)$/
 const MODEL_BARE_RE = /^[A-Za-z0-9][A-Za-z0-9._\-/:]*$/
 
@@ -504,7 +579,7 @@ export function parseModelsOutput(output: string): AgentModel[] {
     if (!id || seen.has(id)) continue
     seen.add(id)
     models.push({ id, label: label ?? id })
-    if (models.length >= 200) break
+    if (models.length >= MAX_MODELS) break
   }
   return models
 }
@@ -514,6 +589,7 @@ type CodexModel = {
   display_name?: unknown
   visibility?: unknown
   context_window?: unknown
+  max_context_window?: unknown
 }
 
 /** `272000` → `272K`, `1000000` → `1M`. */
@@ -544,7 +620,10 @@ function parseCodexCatalog(output: string): AgentModel[] | null {
         id: m.slug,
         label: typeof m.display_name === 'string' ? m.display_name : m.slug,
         ...(typeof m.context_window === 'number'
-          ? { context: formatContext(m.context_window) }
+          ? { context: formatContext(m.context_window), contextTokens: m.context_window }
+          : {}),
+        ...(typeof m.max_context_window === 'number'
+          ? { maxContextTokens: m.max_context_window }
           : {}),
       },
     ]

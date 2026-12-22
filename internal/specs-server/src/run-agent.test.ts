@@ -9,6 +9,7 @@ import {
   injectEffort,
   parseModelsOutput,
   stripAgentFlag,
+  supportsContext,
   withEffortParam,
 } from './run-agent.js'
 import type { SpecsConfig } from './types.js'
@@ -183,12 +184,19 @@ describe('Codex', () => {
           display_name: 'GPT-6.2-Sol',
           visibility: 'list',
           context_window: 500000,
+          max_context_window: 872000,
         },
         { slug: 'codex-auto-review', display_name: 'Auto Review', visibility: 'hide' },
       ],
     })
     expect(parseModelsOutput(output)).toEqual([
-      { id: 'gpt-6.2-sol', label: 'GPT-6.2-Sol', context: '500K' },
+      {
+        id: 'gpt-6.2-sol',
+        label: 'GPT-6.2-Sol',
+        context: '500K',
+        contextTokens: 500_000,
+        maxContextTokens: 872_000,
+      },
     ])
   })
 })
@@ -217,5 +225,51 @@ describe('prompt com caracteres especiais', () => {
       'codex',
     )
     expect(inline?.args.at(-1)).toBe(`$refinement ${prompt}`)
+  })
+})
+
+describe('janela de contexto', () => {
+  const defaults = applyDefaults({})
+  const args = (cli: string, model: string, context?: number) =>
+    buildNamedAgentInlineCommand(
+      'refinement',
+      'oi',
+      defaults,
+      '/tmp',
+      'x',
+      cli,
+      model,
+      'low',
+      context,
+    )
+
+  it('Codex recebe model_context_window', () => {
+    expect(args('codex', 'gpt-6.3-astra', 872_000)?.args.slice(0, 2)).toEqual([
+      '-c',
+      'model_context_window=872000',
+    ])
+  })
+
+  it('Claude Code reduz para 200K por variável de ambiente', () => {
+    const inline = args('claude', 'opus', 200_000)
+    expect(inline?.file).toBe('env')
+    expect(inline?.args.slice(0, 2)).toEqual(['CLAUDE_CODE_DISABLE_1M_CONTEXT=1', 'claude'])
+  })
+
+  it('sem escolha, o comando não muda', () => {
+    expect(args('claude', 'opus')?.file).toBe('claude')
+    expect(args('codex', 'gpt-6.3-astra')?.args.join(' ')).not.toContain('context')
+  })
+
+  it('só aceita o que cada CLI consegue aplicar', () => {
+    expect(supportsContext(defaults, 'codex', 872_000)).toBe(true)
+    expect(supportsContext(defaults, 'claude', 200_000)).toBe(true)
+    expect(supportsContext(defaults, 'claude', 500_000)).toBe(false)
+    expect(supportsContext(defaults, 'cursor', 200_000)).toBe(false)
+  })
+
+  it('não corta a lista de modelos do Cursor em 200', () => {
+    const output = Array.from({ length: 402 }, (_, i) => `modelo-${i} - Modelo ${i}`).join('\n')
+    expect(parseModelsOutput(output)).toHaveLength(402)
   })
 })

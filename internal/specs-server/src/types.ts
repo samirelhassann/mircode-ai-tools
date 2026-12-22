@@ -28,6 +28,10 @@ export type AgentModel = {
   label: string
   /** Janela de contexto formatada (`272K`), quando a CLI informa. */
   context?: string
+  /** Janela padrão, em tokens. */
+  contextTokens?: number
+  /** Maior janela que o modelo aceita, em tokens, quando dá para ampliar. */
+  maxContextTokens?: number
 }
 
 /** Níveis de esforço de raciocínio aceitos pelas CLIs (do mais barato ao mais caro). */

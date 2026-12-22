@@ -6,9 +6,11 @@ import { cn } from '@/lib/cn'
 import { AgentCliSelect } from '@/components/agent-cli-select'
 import { AgentModelSelect } from '@/components/agent-model-select'
 import { AgentEffortSelect } from '@/components/agent-effort-select'
+import { AgentContextSelect } from '@/components/agent-context-select'
 import { useAgentCli } from '@/hooks/use-agent-cli'
 import { useAgentModel } from '@/hooks/use-agent-model'
 import { useAgentEffort } from '@/hooks/use-agent-effort'
+import { useAgentContext } from '@/hooks/use-agent-context'
 import type { AgentCli, AgentEffort, AgentScopeKey, SpecsConfig } from '@/lib/types'
 
 type Props = {
@@ -22,6 +24,7 @@ type Props = {
     cli: AgentCli,
     model: string | undefined,
     effort: AgentEffort | undefined,
+    context: number | undefined,
   ) => void
 }
 
@@ -49,6 +52,7 @@ export function RunAgentModal({ open, onOpenChange, taskSlug, config, onRun }: P
   const { cli, setCli, clis } = useAgentCli(config)
   const { model, setModel } = useAgentModel(cli)
   const { effort, setEffort } = useAgentEffort(cli)
+  const { context, setContext, choices } = useAgentContext(cli, model)
 
   useEffect(() => {
     if (open) setScope(taskSlug ? 'task' : 'feature')
@@ -128,6 +132,14 @@ export function RunAgentModal({ open, onOpenChange, taskSlug, config, onRun }: P
           <div className="grid grid-cols-[3fr_2fr] gap-3" style={{ padding: '0 24px 16px' }}>
             <AgentModelSelect cli={cli} value={model} onChange={setModel} />
             <AgentEffortSelect cli={cli} value={effort} onChange={setEffort} model={model} />
+            <AgentContextSelect
+              className="col-span-2"
+              cli={cli}
+              model={model}
+              value={context}
+              onChange={setContext}
+              choices={choices}
+            />
           </div>
           <div
             className="flex justify-end gap-2 border-t border-[var(--border)]"
@@ -143,7 +155,7 @@ export function RunAgentModal({ open, onOpenChange, taskSlug, config, onRun }: P
             </Dialog.Close>
             <button
               type="button"
-              onClick={() => onRun(scope, cli, model, effort)}
+              onClick={() => onRun(scope, cli, model, effort, context)}
               className="px-4 py-2 rounded-lg text-sm font-semibold"
               style={{ background: 'var(--status-completed)', color: '#0a0a0a' }}
             >

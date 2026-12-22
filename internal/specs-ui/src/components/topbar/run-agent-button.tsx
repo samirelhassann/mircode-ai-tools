@@ -7,6 +7,7 @@ import { useConfig } from '@/hooks/use-config'
 import { getAvailableClis, readStoredCli } from '@/hooks/use-agent-cli'
 import { readStoredModel } from '@/hooks/use-agent-model'
 import { readStoredEffort } from '@/hooks/use-agent-effort'
+import { readStoredContext } from '@/hooks/use-agent-context'
 import { useJobsStore } from '@/lib/use-jobs-store'
 import type { AgentCli, AgentEffort, AgentScopeKey } from '@/lib/types'
 import { cn } from '@/lib/cn'
@@ -31,6 +32,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
       cli,
       model,
       effort,
+      context,
     }: {
       scope: AgentScopeKey
       feature: string
@@ -38,6 +40,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
       cli: AgentCli
       model: string | undefined
       effort: AgentEffort | undefined
+      context: number | undefined
     }) =>
       jobsApi.create({
         kind: 'agent',
@@ -45,6 +48,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
         cli,
         model,
         effort,
+        context,
         scope,
         feature,
         task,
@@ -75,6 +79,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
     const cli = readStoredCli(clis, configData?.config.agent.cli ?? 'claude')
     const model = readStoredModel(cli)
     const effort = readStoredEffort(cli)
+    const context = readStoredContext(cli, model)
     mutation.mutate({
       scope: 'task',
       feature: featureSlug,
@@ -82,6 +87,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
       cli,
       model,
       effort,
+      context,
     })
   }
 
@@ -147,7 +153,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
         featureSlug={featureSlug}
         taskSlug={taskSlug}
         config={configData?.config}
-        onRun={(scope, cli, model, effort) => {
+        onRun={(scope, cli, model, effort, context) => {
           setOpen(false)
           mutation.mutate({
             scope,
@@ -156,6 +162,7 @@ export function RunAgentButton({ featureSlug, taskSlug }: Props) {
             cli,
             model,
             effort,
+            context,
           })
         }}
       />

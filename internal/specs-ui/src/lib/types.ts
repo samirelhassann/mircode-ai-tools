@@ -13,7 +13,14 @@ export type ExecutionMode = 'inline' | 'external'
 
 export type AgentCli = string
 
-export type AgentModel = { id: string; label: string; context?: string }
+export type AgentModel = {
+  id: string
+  label: string
+  context?: string
+  /** Janela padrão e máxima, em tokens, quando a CLI informa. */
+  contextTokens?: number
+  maxContextTokens?: number
+}
 
 /** Níveis de esforço de raciocínio, do mais barato ao mais caro. */
 export type AgentEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'

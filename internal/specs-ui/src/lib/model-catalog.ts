@@ -3,12 +3,12 @@
  * contexto e preço por milhão de tokens.
  *
  * O Claude Code expõe poucos aliases (`opus`, `sonnet`…), mas o `cursor-agent`
- * lista ~200 ids que são a mesma família com variações no fim do nome —
+ * lista mais de 400 ids que são a mesma família com variações no fim do nome —
  * `claude-opus-5-thinking-xhigh-fast` é o Opus 5 com esforço extra-alto,
  * thinking e roteamento rápido. Por isso o resolvedor descasca esses sufixos
  * antes de procurar a família, em vez de exigir uma entrada por id.
  *
- * Preços: catálogo oficial Claude (verificado em 24/06/2026). Modelos de outros
+ * Preços: catálogo oficial Claude (verificado em 22/12/2026). Modelos de outros
  * fornecedores aparecem sem preço — a CLI do Cursor não publica tabela.
  */
 
@@ -54,6 +54,63 @@ export type ModelVariant = {
 
 const ANTHROPIC = 'Anthropic'
 
+// Geração atual — é para onde os aliases do Claude Code apontam.
+const HAIKU_55: ModelFamily = {
+  tier: 1,
+  displayName: 'Haiku 5.5',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 0.1, outputPerMTok: 0.5 },
+}
+
+const SONNET_56: ModelFamily = {
+  tier: 2,
+  displayName: 'Sonnet 5.6',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 2, outputPerMTok: 10 },
+}
+
+const SONNET_55: ModelFamily = {
+  tier: 2,
+  displayName: 'Sonnet 5.5',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 2, outputPerMTok: 10 },
+}
+
+const OPUS_56: ModelFamily = {
+  tier: 3,
+  displayName: 'Opus 5.6',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 4, outputPerMTok: 20 },
+}
+
+const OPUS_55: ModelFamily = {
+  tier: 3,
+  displayName: 'Opus 5.5',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 4, outputPerMTok: 20 },
+}
+
+const FABLE_52: ModelFamily = {
+  tier: 4,
+  displayName: 'Fable 5.2',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 8, outputPerMTok: 40 },
+}
+
+const FABLE_51: ModelFamily = {
+  tier: 4,
+  displayName: 'Fable 5.1',
+  context: '1M',
+  vendor: ANTHROPIC,
+  pricing: { inputPerMTok: 10, outputPerMTok: 50 },
+}
+
 const HAIKU_45: ModelFamily = {
   tier: 1,
   displayName: 'Haiku 4.5',
@@ -67,11 +124,7 @@ const SONNET_5: ModelFamily = {
   displayName: 'Sonnet 5',
   context: '1M',
   vendor: ANTHROPIC,
-  pricing: {
-    inputPerMTok: 3,
-    outputPerMTok: 15,
-    promo: { inputPerMTok: 2, outputPerMTok: 10, until: '2026-08-31' },
-  },
+  pricing: { inputPerMTok: 2, outputPerMTok: 10 },
 }
 
 const SONNET_46: ModelFamily = {
@@ -145,21 +198,28 @@ function other(tier: number, displayName: string, vendor: string): ModelFamily {
 
 const FAMILIES: Record<string, ModelFamily> = {
   // Anthropic — aliases do Claude Code e ids do cursor-agent
-  haiku: HAIKU_45,
+  haiku: HAIKU_55,
+  'claude-haiku-5-5': HAIKU_55,
   'claude-haiku-4-5': HAIKU_45,
-  sonnet: SONNET_5,
+  sonnet: SONNET_56,
+  'claude-sonnet-5-6': SONNET_56,
+  'claude-sonnet-5-5': SONNET_55,
   'claude-sonnet-5': SONNET_5,
   'claude-sonnet-4-6': SONNET_46,
   'claude-4.6-sonnet': SONNET_46,
   'claude-4.5-sonnet': SONNET_45,
   'claude-4-sonnet': SONNET_4,
-  opus: OPUS_5,
+  opus: OPUS_56,
+  'claude-opus-5-6': OPUS_56,
+  'claude-opus-5-5': OPUS_55,
   'claude-opus-5': OPUS_5,
   'claude-opus-4-8': OPUS_48,
   'claude-opus-4-7': OPUS_47,
   'claude-4.6-opus': OPUS_46,
   'claude-4.5-opus': OPUS_45,
-  fable: FABLE_5,
+  fable: FABLE_52,
+  'claude-fable-5-2': FABLE_52,
+  'claude-fable-5-1': FABLE_51,
   'claude-fable-5': FABLE_5,
 
   // OpenAI

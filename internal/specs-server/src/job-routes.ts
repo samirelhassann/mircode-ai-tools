@@ -14,6 +14,7 @@ import {
   runDrawingAgent,
   runRefinement,
   runRefinementRunner,
+  supportsContext,
 } from './run-agent.js'
 import { buildDesignPrompt, resolvePrototype } from './prototype.js'
 import { AGENT_EFFORTS, type SpecsConfig } from './types.js'
@@ -36,6 +37,9 @@ const modelSchema = z
 
 const effortSchema = z.enum(AGENT_EFFORTS).optional()
 
+/** Janela de contexto em tokens; ausente = padrão do modelo. */
+const contextSchema = z.number().int().min(100_000).max(2_000_000).optional()
+
 const createJobBodySchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('agent'),
@@ -43,6 +47,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     scope: z.enum(['feature', 'featureNoPause', 'task']),
     feature: slugSchema,
     task: slugSchema.optional(),
@@ -55,6 +60,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     prompt: z.string().min(1).max(10_000),
     cols: z.number().int().min(20).max(400).optional(),
     rows: z.number().int().min(5).max(200).optional(),
@@ -65,6 +71,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     prompt: z.string().min(1).max(10_000),
     cols: z.number().int().min(20).max(400).optional(),
     rows: z.number().int().min(5).max(200).optional(),
@@ -75,6 +82,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     /** Pedido de alteração escrito pelo usuário no painel de protótipo. */
     prompt: z.string().min(1).max(10_000),
     /** `snapshot` regrava a cópia local usada no iframe; `change` (default) altera o design. */
@@ -90,6 +98,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     prompt: z.string().min(1).max(10_000),
     cols: z.number().int().min(20).max(400).optional(),
     rows: z.number().int().min(5).max(200).optional(),
@@ -100,6 +109,7 @@ const createJobBodySchema = z.discriminatedUnion('kind', [
     cli: cliSchema,
     model: modelSchema,
     effort: effortSchema,
+    context: contextSchema,
     prompt: z.string().min(1).max(10_000),
     cols: z.number().int().min(20).max(400).optional(),
     rows: z.number().int().min(5).max(200).optional(),
@@ -176,6 +186,11 @@ export function registerJobRoutes(
           : `Design: ${body.prompt.slice(0, 60)}${body.prompt.length > 60 ? '…' : ''}`
     }
 
+    if (body.context && !supportsContext(config, designCli, body.context)) {
+      const hint = 'A ferramenta escolhida não aceita esse tamanho de contexto.'
+      return reply.code(400).send({ error: 'context_unsupported', detail: hint, hint })
+    }
+
     if (body.mode === 'external') {
       if (body.kind === 'agent') {
         const result = await runAgent(
@@ -186,6 +201,7 @@ export function registerJobRoutes(
             cli: body.cli,
             model: body.model,
             effort: body.effort,
+            context: body.context,
           },
           config,
           projectRoot,
@@ -205,6 +221,7 @@ export function registerJobRoutes(
           body.cli,
           body.model,
           body.effort,
+          body.context,
         )
         if (result.ok) return { ok: true, mode: 'external' as const }
         return reply.code(result.status).send({
@@ -221,6 +238,7 @@ export function registerJobRoutes(
           body.cli,
           body.model,
           body.effort,
+          body.context,
         )
         if (result.ok) return { ok: true, mode: 'external' as const }
         return reply.code(result.status).send({
@@ -237,6 +255,7 @@ export function registerJobRoutes(
           designCli,
           body.model,
           body.effort,
+          body.context,
         )
         if (result.ok) return { ok: true, mode: 'external' as const }
         return reply.code(result.status).send({
@@ -253,6 +272,7 @@ export function registerJobRoutes(
           body.cli,
           body.model,
           body.effort,
+          body.context,
         )
         if (result.ok) return { ok: true, mode: 'external' as const }
         return reply.code(result.status).send({
@@ -269,6 +289,7 @@ export function registerJobRoutes(
         body.cli,
         body.model,
         body.effort,
+        body.context,
       )
       if (result.ok) return { ok: true, mode: 'external' as const }
       return reply.code(result.status).send({
@@ -293,6 +314,7 @@ export function registerJobRoutes(
           cli: body.cli,
           model: body.model,
           effort: body.effort,
+          context: body.context,
         },
         config,
         projectRoot,
@@ -307,6 +329,7 @@ export function registerJobRoutes(
         body.cli,
         body.model,
         body.effort,
+        body.context,
       )
     } else if (body.kind === 'refinement-runner') {
       inline = buildNamedAgentInlineCommand(
@@ -318,6 +341,7 @@ export function registerJobRoutes(
         body.cli,
         body.model,
         body.effort,
+        body.context,
       )
     } else if (body.kind === 'design') {
       inline = buildDesignInlineCommand(
@@ -328,6 +352,7 @@ export function registerJobRoutes(
         designCli,
         body.model,
         body.effort,
+        body.context,
       )
     } else if (body.kind === 'drawing-agent') {
       inline = buildNamedAgentInlineCommand(
@@ -339,6 +364,7 @@ export function registerJobRoutes(
         body.cli,
         body.model,
         body.effort,
+        body.context,
       )
     } else {
       inline = buildNamedAgentInlineCommand(
@@ -350,6 +376,7 @@ export function registerJobRoutes(
         body.cli,
         body.model,
         body.effort,
+        body.context,
       )
     }
 

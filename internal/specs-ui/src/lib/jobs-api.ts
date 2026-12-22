@@ -16,6 +16,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       scope: AgentScopeKey
       feature: string
       task?: string
@@ -28,6 +30,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       prompt: string
       cols?: number
       rows?: number
@@ -38,6 +42,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       prompt: string
       cols?: number
       rows?: number
@@ -48,6 +54,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       prompt: string
       /** `snapshot` regrava a cópia local do protótipo; `change` (default) altera o design. */
       intent?: 'change' | 'snapshot'
@@ -62,6 +70,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       prompt: string
       cols?: number
       rows?: number
@@ -72,6 +82,8 @@ export type CreateJobBody =
       cli?: AgentCli
       model?: string
       effort?: AgentEffort
+      /** Janela de contexto em tokens; ausente = padrão do modelo. */
+      context?: number
       prompt: string
       cols?: number
       rows?: number
